@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile — Sonora{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<script>
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "surface-bright": "#f9f9f9",
+                    "surface": "#f9f9f9",
+                    "surface-container": "#eeeeee",
+                    "primary": "#000000",
+                    "on-primary": "#ffffff",
+                    "on-surface": "#1b1b1b",
+                    "on-surface-variant": "#4c4546",
+                    "tertiary-fixed": "#ffe16d"
+                },
+                fontFamily: {
+                    "headline-xl": ["Space Mono"],
+                    "headline-md": ["Space Mono"],
+                    "label-md": ["Space Mono"],
+                    "label-sm": ["Space Mono"],
+                    "body-md": ["Space Grotesk"]
+                }
+            }
+        }
+    }
+</script>
+<style>
+    .brutalist-card { border: 2px solid #000000; transition: transform 0.1s ease, box-shadow 0.1s ease; }
+    .brutalist-card:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+    .hard-shadow { box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="bg-surface-bright text-on-surface font-body-md min-h-screen pb-28 text-left">
+    <header class="fixed top-0 left-0 w-full z-50 bg-surface border-b-2 border-primary flex justify-between items-center px-6 py-2 h-16">
+        <a href="{{ url_for('pool.daily_pool') }}" class="font-headline-md text-xl font-bold tracking-tighter text-primary no-underline">SONORA</a>
+        <a href="{{ url_for('profile.my_profile') }}" class="border-2 border-primary bg-white px-3 py-1.5 font-label-sm text-xs font-bold text-primary no-underline uppercase">
+            BACK TO PROFILE
+        </a>
+    </header>
+
+    <main class="pt-24 px-4 max-w-2xl mx-auto">
+        <div class="mb-6">
+            <div class="inline-block bg-primary text-on-primary px-2.5 py-0.5 font-label-sm text-xs uppercase mb-2">
+                PROFILE SETTINGS
+            </div>
+            <h1 class="font-headline-xl text-4xl font-bold text-primary uppercase leading-none">
+                EDIT PROFILE
+            </h1>
+            <p class="font-label-sm text-xs text-on-surface-variant uppercase mt-2">
+                SPOTIFY USERNAME: {{ user.display_name or 'SPOTIFY USER' }}
+            </p>
+        </div>
+
+        <form method="POST" action="{{ url_for('profile.edit_profile') }}" class="border-2 border-primary bg-white p-6 hard-shadow flex flex-col gap-6">
+            <!-- Custom Username -->
+            <div>
+                <label for="username" class="block font-label-sm text-xs font-bold uppercase text-primary mb-2">
+                    SONORA USERNAME (SEARCH HANDLE)
+                </label>
+                <div class="flex items-center border-2 border-primary bg-white px-3">
+                    <span class="font-label-md text-sm font-bold text-on-surface-variant mr-1">@</span>
+                    <input
+                        id="username"
+                        name="username"
+                        type="text"
+                        maxlength="30"
+                        value="{{ form_data.username }}"
+                        placeholder="e.g. vinyl_hunter"
+                        class="w-full border-none focus:ring-0 font-label-md text-sm py-2.5 outline-none"
+                    >
+                </div>
+                <p class="text-xs text-on-surface-variant mt-1">
+                    Optional (3–30 chars: letters, numbers, _, ., -). Friends can search you by this or your Spotify username.
+                </p>
+            </div>
+
+            <!-- Bio -->
+            <div>
+                <label for="bio" class="block font-label-sm text-xs font-bold uppercase text-primary mb-2">
+                    SHORT BIO
+                </label>
+                <textarea
+                    id="bio"
+                    name="bio"
+                    rows="3"
+                    maxlength="200"
+                    placeholder="What are you listening to lately?"
+                    class="w-full border-2 border-primary focus:ring-0 focus:border-primary p-3 text-sm outline-none"
+                >{{ form_data.bio }}</textarea>
+                <p class="text-xs text-on-surface-variant mt-1">Max 200 characters.</p>
+            </div>
+
+            <!-- Favourite Artist -->
+            <div>
+                <label for="favorite_artist" class="block font-label-sm text-xs font-bold uppercase text-primary mb-2">
+                    FAVOURITE ARTIST
+                </label>
+                <input
+                    id="favorite_artist"
+                    name="favorite_artist"
+                    type="text"
+                    maxlength="100"
+                    value="{{ form_data.favorite_artist }}"
+                    placeholder="e.g. Radiohead, Black Sabbath, Depeche Mode"
+                    class="w-full border-2 border-primary focus:ring-0 focus:border-primary px-3 py-2.5 text-sm outline-none"
+                >
+            </div>
+
+            <!-- Public / Private Visibility -->
+            <div>
+                <span class="block font-label-sm text-xs font-bold uppercase text-primary mb-2">
+                    PROFILE PRIVACY
+                </span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="border-2 border-primary p-4 cursor-pointer flex items-start gap-3 {% if form_data.is_public %}bg-tertiary-fixed{% else %}bg-white{% endif %}">
+                        <input
+                            type="radio"
+                            name="visibility"
+                            value="public"
+                            class="mt-1 text-primary focus:ring-0"
+                            {% if form_data.is_public %}checked{% endif %}
+                        >
+                        <div>
+                            <div class="font-label-sm text-xs font-bold uppercase text-primary">PUBLIC</div>
+                            <div class="text-xs text-on-surface-variant mt-1">
+                                Shows up in Friends Search so other Sonora users can find and add you.
+                            </div>
+                        </div>
+                    </label>
+                    <label class="border-2 border-primary p-4 cursor-pointer flex items-start gap-3 {% if not form_data.is_public %}bg-surface-container{% else %}bg-white{% endif %}">
+                        <input
+                            type="radio"
+                            name="visibility"
+                            value="private"
+                            class="mt-1 text-primary focus:ring-0"
+                            {% if not form_data.is_public %}checked{% endif %}
+                        >
+                        <div>
+                            <div class="font-label-sm text-xs font-bold uppercase text-primary">PRIVATE</div>
+                            <div class="text-xs text-on-surface-variant mt-1">
+                                Hidden from Friends Search. Only existing friends can view your profile.
+                            </div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <div class="flex items-center gap-3 pt-2">
+                <button type="submit" class="brutalist-card bg-primary text-on-primary px-6 py-3 font-label-md text-xs font-bold uppercase cursor-pointer">
+                    SAVE CHANGES
+                </button>
+                <a href="{{ url_for('profile.my_profile') }}" class="border-2 border-primary bg-white text-primary px-5 py-3 font-label-md text-xs font-bold uppercase no-underline">
+                    CANCEL
+                </a>
+            </div>
+        </form>
+    </main>
+</div>
+
+<!-- Bottom Navigation Bar -->
+<div class="mobile-bottom-navigation">
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("pool.daily_pool") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-pool">≋</div>
+        <div class="mobile-navigation-label">POOL</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("vault.vault") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-vault">▣</div>
+        <div class="mobile-navigation-label">VAULT</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("friends.friends_home") }}'">
+        <div class="mobile-navigation-icon">☺</div>
+        <div class="mobile-navigation-label">FRIENDS</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("trade.trade") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-trade">⇄</div>
+        <div class="mobile-navigation-label">TRADE</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("leaderboard.leaderboard") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-rank">▥</div>
+        <div class="mobile-navigation-label">RANK</div>
+    </div>
+</div>
+{% endblock %}

@@ -1,72 +1,324 @@
 {% extends "base.html" %}
-{% block title %}Home — Sonora{% endblock %}
+{% block title %}Leaderboard — Sonora{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<script>
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "surface-bright": "#f9f9f9",
+                    "surface": "#f9f9f9",
+                    "surface-container": "#eeeeee",
+                    "surface-container-highest": "#e2e2e2",
+                    "primary": "#000000",
+                    "on-primary": "#ffffff",
+                    "on-surface": "#1b1b1b",
+                    "on-surface-variant": "#4c4546",
+                    "tertiary-fixed": "#ffe16d",
+                    "tertiary-fixed-dim": "#e9c400"
+                },
+                fontFamily: {
+                    "headline-xl": ["Space Mono"],
+                    "headline-md": ["Space Mono"],
+                    "label-md": ["Space Mono"],
+                    "label-sm": ["Space Mono"],
+                    "body-md": ["Space Grotesk"]
+                }
+            }
+        }
+    }
+</script>
+<style>
+    .brutalist-card { border: 2px solid #000000; transition: transform 0.1s ease, box-shadow 0.1s ease; }
+    .brutalist-card:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+    .hard-shadow { box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+    .legendary-glow { box-shadow: 4px 4px 0px 0px #000000, 0 0 22px rgba(234, 179, 8, 0.55); }
+    .rarity-legendary { background-color: #EAB308; color: #000000; border: 2px solid #000000; }
+</style>
+{% endblock %}
 {% block content %}
-<link href='https://fonts.googleapis.com/css?family=Space Mono' rel='stylesheet'>
+<div class="bg-surface-bright text-on-surface font-body-md min-h-screen pb-28 text-left">
+    <header class="fixed top-0 left-0 w-full z-50 bg-surface border-b-2 border-primary flex justify-between items-center px-6 py-2 h-16">
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('pool.daily_pool') }}" class="font-headline-md text-xl font-bold tracking-tighter text-primary no-underline">SONORA</a>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('friends.friends_home') }}" class="relative inline-flex items-center gap-1 border-2 border-primary bg-white px-3 py-1.5 font-label-sm text-xs font-bold text-primary hover:bg-surface-container no-underline">
+                <span class="material-symbols-outlined text-base">group</span>
+                <span>FRIENDS</span>
+                {% if pending_requests_count > 0 %}
+                <span class="ml-1 inline-flex items-center justify-center bg-primary text-on-primary text-[10px] px-1.5 py-0.5">{{ pending_requests_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{{ url_for('profile.my_profile') }}" title="My Profile" class="no-underline">
+                {% if user.profile_image_url %}
+                    <div class="w-10 h-10 border-2 border-primary overflow-hidden">
+                        <img alt="Profile" class="w-full h-full object-cover" src="{{ user.profile_image_url }}">
+                    </div>
+                {% else %}
+                    <div class="w-10 h-10 border-2 border-primary flex items-center justify-center bg-primary text-on-primary font-label-md text-sm font-bold">
+                        {{ (user.display_name or 'U')|upper|truncate(1, true, '') }}
+                    </div>
+                {% endif %}
+            </a>
+        </div>
+    </header>
 
+    <main class="pt-24 px-4 max-w-4xl mx-auto">
+        <!-- Page Heading & Week Window -->
+        <section class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+                <div class="inline-block bg-primary text-on-primary px-2.5 py-0.5 font-label-sm text-xs tracking-widest uppercase mb-2">
+                    WEEKLY FRIENDS RANK
+                </div>
+                <h1 class="font-headline-xl text-4xl md:text-5xl font-bold tracking-tight text-primary leading-none">
+                    LEADERBOARD
+                </h1>
+                <p class="font-label-sm text-xs text-on-surface-variant uppercase mt-2">
+                    WINDOW: {{ leaderboard.week_start.strftime('%a %d %b')|upper }} — {{ leaderboard.week_end.strftime('%a %d %b')|upper }}
+                    · DAILY REVEALS ADD UP ALL WEEK
+                </p>
+            </div>
+            <div class="flex gap-2">
+                <a href="{{ url_for('friends.friends_home') }}" class="brutalist-card bg-white px-4 py-2 font-label-sm text-xs font-bold text-primary uppercase no-underline inline-flex items-center gap-2">
+                    <span class="material-symbols-outlined text-base">person_add</span>
+                    SEARCH FRIENDS
+                </a>
+            </div>
+        </section>
 
-<div class="top-nav">
-    <button class="top-nav__btn top-nav__btn--menu" aria-label="Menu">☰</button>
-    <span class="top-nav__logo">SONORA</span>
-    <button class="top-nav__btn top-nav__btn--bell" aria-label="Notifications">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-        </svg>
-    </button>
+        <!-- Friday Always-Legendary Prize Banner -->
+        <section class="mb-8">
+            <div class="border-2 border-primary p-5 bg-white {% if prize_status.eligible or prize_status.claimed %}legendary-glow{% else %}hard-shadow{% endif %} relative">
+                <div class="inline-flex items-center gap-1.5 rarity-legendary px-2.5 py-0.5 font-label-sm text-[11px] font-bold uppercase mb-3">
+                    <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+                    FRIDAY PRIZE · ALWAYS LEGENDARY
+                </div>
+
+                {% if prize_status.claimed %}
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            {% if prize_status.claimed_song and prize_status.claimed_song.album_artwork_url %}
+                                <img src="{{ prize_status.claimed_song.album_artwork_url }}" alt="Prize Art" class="w-16 h-16 border-2 border-primary object-cover flex-shrink-0">
+                            {% else %}
+                                <div class="w-16 h-16 border-2 border-primary bg-tertiary-fixed flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-2xl">star</span>
+                                </div>
+                            {% endif %}
+                            <div>
+                                <div class="font-label-sm text-xs text-on-surface-variant uppercase">CLAIMED TODAY · LOCKED FOREVER</div>
+                                <div class="font-headline-md text-lg font-bold text-primary uppercase">
+                                    {{ prize_status.claimed_song.song_name if prize_status.claimed_song else 'FRIDAY PRIZE SONG' }}
+                                </div>
+                                <div class="font-label-sm text-xs text-on-surface-variant uppercase">
+                                    {{ prize_status.claimed_song.artist_name if prize_status.claimed_song else '' }}
+                                </div>
+                            </div>
+                        </div>
+                        <a href="{{ url_for('vault.vault') }}" class="brutalist-card bg-primary text-on-primary px-4 py-2 font-label-sm text-xs font-bold uppercase no-underline text-center">
+                            VIEW IN VAULT
+                        </a>
+                    </div>
+
+                {% elif prize_status.eligible %}
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-headline-md text-xl font-bold text-primary uppercase">
+                                YOU ARE #1 ON FRIDAY — CLAIM YOUR PRIZE!
+                            </h2>
+                            <p class="text-sm text-on-surface-variant mt-1">
+                                Unlock a song from today's Daily Pool as a permanent <strong>ALWAYS LEGENDARY</strong> copy. No matter how many Sonora users own it, your copy will never lose Legendary status.
+                            </p>
+                        </div>
+                        <form method="POST" action="{{ url_for('leaderboard.claim_prize') }}" class="flex-shrink-0">
+                            <button type="submit" class="brutalist-card rarity-legendary px-5 py-3 font-label-md text-xs font-bold uppercase cursor-pointer inline-flex items-center gap-2">
+                                <span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+                                CLAIM FRIDAY LEGENDARY
+                            </button>
+                        </form>
+                    </div>
+
+                {% elif prize_status.reason == 'no_pool_today' %}
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-headline-md text-lg font-bold text-primary uppercase">
+                                YOU'RE #1 — GENERATE TODAY'S POOL FIRST
+                            </h2>
+                            <p class="text-sm text-on-surface-variant mt-1">
+                                Open your Daily Pool to generate today's Friday songs, then come right back here to unlock your ALWAYS LEGENDARY prize.
+                            </p>
+                        </div>
+                        <a href="{{ url_for('pool.daily_pool') }}" class="brutalist-card bg-primary text-on-primary px-4 py-2.5 font-label-sm text-xs font-bold uppercase no-underline text-center">
+                            OPEN DAILY POOL
+                        </a>
+                    </div>
+
+                {% elif prize_status.reason == 'no_friends' %}
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-headline-md text-lg font-bold text-primary uppercase">
+                                ADD FRIENDS TO COMPETE FOR FRIDAY'S PRIZE
+                            </h2>
+                            <p class="text-sm text-on-surface-variant mt-1">
+                                Collect more daily pool songs than your friends across the week. Every Friday, the #1 leader unlocks an ALWAYS LEGENDARY song from their Friday daily pool.
+                            </p>
+                        </div>
+                        <a href="{{ url_for('friends.friends_home') }}" class="brutalist-card bg-primary text-on-primary px-4 py-2.5 font-label-sm text-xs font-bold uppercase no-underline text-center">
+                            FIND FRIENDS
+                        </a>
+                    </div>
+
+                {% elif prize_status.reason == 'not_first' %}
+                    <div>
+                        <h2 class="font-headline-md text-lg font-bold text-primary uppercase">
+                            IT'S FRIDAY — CHASE DOWN #1 TO UNLOCK THE PRIZE
+                        </h2>
+                        <p class="text-sm text-on-surface-variant mt-1">
+                            You're currently <strong>#{{ leaderboard.current_user_row.rank }}</strong> with <strong>{{ leaderboard.current_user_row.songs_week }}</strong> songs this week ({{ leaderboard.leader_score - leaderboard.current_user_row.songs_week }} behind #1). Reveal songs from today's pool to take the lead!
+                        </p>
+                    </div>
+
+                {% elif prize_status.reason == 'no_songs_this_week' %}
+                    <div>
+                        <h2 class="font-headline-md text-lg font-bold text-primary uppercase">
+                            REVEAL A SONG TO ENTER THIS WEEK'S RACE
+                        </h2>
+                        <p class="text-sm text-on-surface-variant mt-1">
+                            Listen to songs in your Daily Pool so your score counts towards Friday's ALWAYS LEGENDARY prize.
+                        </p>
+                    </div>
+
+                {% else %}
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-headline-md text-lg font-bold text-primary uppercase">
+                                PRIZE UNLOCKS IN {{ leaderboard.days_until_friday }} {{ 'DAY' if leaderboard.days_until_friday == 1 else 'DAYS' }} (FRIDAY)
+                            </h2>
+                            <p class="text-sm text-on-surface-variant mt-1">
+                                Every song you reveal each day adds up all week. Finish #1 among your friends on Friday to unlock an <strong>ALWAYS LEGENDARY</strong> song from your Friday pool.
+                            </p>
+                        </div>
+                        {% if leaderboard.current_user_row %}
+                        <div class="border-2 border-primary bg-surface-container px-4 py-2 text-center flex-shrink-0">
+                            <div class="font-label-sm text-[10px] uppercase text-on-surface-variant">YOUR RANK</div>
+                            <div class="font-headline-md text-2xl font-bold text-primary">#{{ leaderboard.current_user_row.rank }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Leaderboard Table -->
+        <section>
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-headline-md text-lg font-bold uppercase text-primary">
+                    FRIENDS STANDINGS ({{ leaderboard.rows|length }})
+                </h2>
+                <span class="font-label-sm text-xs text-on-surface-variant uppercase">
+                    SORTED BY WEEKLY REVEALS
+                </span>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                {% for row in leaderboard.rows %}
+                <a href="{{ url_for('profile.view_profile', user_id=row.user_id) }}"
+                   class="brutalist-card no-underline flex items-center justify-between gap-3 p-4 {% if row.is_current_user %}bg-tertiary-fixed hard-shadow{% else %}bg-white{% endif %}">
+                    <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+                        <!-- Rank -->
+                        <div class="w-12 flex-shrink-0 text-center">
+                            <div class="font-headline-md text-xl font-bold {% if row.rank == 1 %}text-primary{% else %}text-on-surface{% endif %}">
+                                #{{ row.rank }}
+                            </div>
+                            {% if row.is_tied %}
+                            <div class="font-label-sm text-[9px] font-bold uppercase bg-primary text-on-primary px-1 inline-block">TIE</div>
+                            {% elif row.rank == 1 and row.songs_week > 0 %}
+                            <div class="font-label-sm text-[9px] font-bold uppercase bg-primary text-tertiary-fixed px-1 inline-block">LEAD</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Spotify Profile Picture -->
+                        {% if row.profile_image_url %}
+                            <div class="w-12 h-12 border-2 border-primary overflow-hidden flex-shrink-0 bg-white">
+                                <img src="{{ row.profile_image_url }}" alt="{{ row.display_name }}" class="w-full h-full object-cover">
+                            </div>
+                        {% else %}
+                            <div class="w-12 h-12 border-2 border-primary flex items-center justify-center bg-primary text-on-primary font-label-md text-base font-bold flex-shrink-0">
+                                {{ (row.display_name or 'U')|upper|truncate(1, true, '') }}
+                            </div>
+                        {% endif %}
+
+                        <!-- Spotify Username & Handle -->
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-headline-md text-base font-bold text-primary truncate">
+                                    {{ row.display_name }}
+                                </span>
+                                {% if row.is_current_user %}
+                                <span class="bg-primary text-on-primary font-label-sm text-[10px] font-bold px-1.5 py-0.5 uppercase">YOU</span>
+                                {% endif %}
+                            </div>
+                            <div class="font-label-sm text-xs text-on-surface-variant truncate">
+                                {% if row.username %}@{{ row.username }} · {% endif %}TODAY: {{ row.songs_today }} · VAULT: {{ row.total_vault }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Weekly Cumulative Score -->
+                    <div class="text-right flex-shrink-0 pl-2">
+                        <div class="font-headline-md text-2xl font-bold text-primary leading-none">
+                            {{ row.songs_week }}
+                        </div>
+                        <div class="font-label-sm text-[10px] text-on-surface-variant uppercase mt-0.5">
+                            THIS WEEK
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+
+            {% if leaderboard.friend_count == 0 %}
+            <div class="mt-6 border-2 border-dashed border-primary p-6 text-center bg-white">
+                <p class="font-label-md text-sm font-bold uppercase text-primary">
+                    ONLY YOU ARE ON YOUR LEADERBOARD RIGHT NOW
+                </p>
+                <p class="text-sm text-on-surface-variant mt-1 mb-4">
+                    Search public profiles by username and add friends to compare daily &amp; weekly song reveals.
+                </p>
+                <a href="{{ url_for('friends.friends_home') }}" class="brutalist-card inline-block bg-primary text-on-primary px-5 py-2.5 font-label-sm text-xs font-bold uppercase no-underline">
+                    GO TO FRIENDS SEARCH
+                </a>
+            </div>
+            {% endif %}
+        </section>
+    </main>
 </div>
 
-
-
-<div class="home-container" style = "padding-left: 5%">
-    <h1 style = "text-align: left; font-size: 60px; margin-top: 76px">LEADERBOARD</h1>
-</div>
-
-
-
+<!-- Bottom Navigation Bar -->
 <div class="mobile-bottom-navigation">
-
     <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("pool.daily_pool") }}'">
-        <div class="mobile-navigation-icon mobile-navigation-icon-pool">
-            ≋
-        </div>
-
-        <div class="mobile-navigation-label">
-            POOL
-        </div>
+        <div class="mobile-navigation-icon mobile-navigation-icon-pool">≋</div>
+        <div class="mobile-navigation-label">POOL</div>
     </div>
-
-
     <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("vault.vault") }}'">
-        <div class="mobile-navigation-icon mobile-navigation-icon-vault">
-            ▣
-        </div>
-
-        <div class="mobile-navigation-label">
-            VAULT
-        </div>
+        <div class="mobile-navigation-icon mobile-navigation-icon-vault">▣</div>
+        <div class="mobile-navigation-label">VAULT</div>
     </div>
-
-
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("friends.friends_home") }}'">
+        <div class="mobile-navigation-icon">☺</div>
+        <div class="mobile-navigation-label">FRIENDS</div>
+    </div>
     <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("trade.trade") }}'">
-        <div class="mobile-navigation-icon mobile-navigation-icon-trade">
-            ⇄
-        </div>
-
-        <div class="mobile-navigation-label">
-            TRADE
-        </div>
+        <div class="mobile-navigation-icon mobile-navigation-icon-trade">⇄</div>
+        <div class="mobile-navigation-label">TRADE</div>
     </div>
-
-
     <div class="mobile-navigation-item mobile-navigation-item-active" onclick="window.location.href='{{ url_for("leaderboard.leaderboard") }}'">
-        <div class="mobile-navigation-icon mobile-navigation-icon-rank">
-            ▥
-        </div>
-
-        <div class="mobile-navigation-label">
-            RANK
-        </div>
+        <div class="mobile-navigation-icon mobile-navigation-icon-rank">▥</div>
+        <div class="mobile-navigation-label">RANK</div>
     </div>
-
 </div>
 {% endblock %}

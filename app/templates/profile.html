@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}{{ profile_user.display_name or 'Profile' }} — Sonora{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<script>
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "surface-bright": "#f9f9f9",
+                    "surface": "#f9f9f9",
+                    "surface-container": "#eeeeee",
+                    "primary": "#000000",
+                    "on-primary": "#ffffff",
+                    "on-surface": "#1b1b1b",
+                    "on-surface-variant": "#4c4546",
+                    "tertiary-fixed": "#ffe16d"
+                },
+                fontFamily: {
+                    "headline-xl": ["Space Mono"],
+                    "headline-md": ["Space Mono"],
+                    "label-md": ["Space Mono"],
+                    "label-sm": ["Space Mono"],
+                    "body-md": ["Space Grotesk"]
+                }
+            }
+        }
+    }
+</script>
+<style>
+    .brutalist-card { border: 2px solid #000000; transition: transform 0.1s ease, box-shadow 0.1s ease; }
+    .brutalist-card:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+    .hard-shadow { box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+    .rarity-legendary { background-color: #EAB308; color: #000000; border: 2px solid #000000; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="bg-surface-bright text-on-surface font-body-md min-h-screen pb-28 text-left">
+    <header class="fixed top-0 left-0 w-full z-50 bg-surface border-b-2 border-primary flex justify-between items-center px-6 py-2 h-16">
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('pool.daily_pool') }}" class="font-headline-md text-xl font-bold tracking-tighter text-primary no-underline">SONORA</a>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('friends.friends_home') }}" class="inline-flex items-center gap-1 border-2 border-primary bg-white px-3 py-1.5 font-label-sm text-xs font-bold text-primary hover:bg-surface-container no-underline">
+                <span class="material-symbols-outlined text-base">group</span>
+                <span>FRIENDS</span>
+                {% if pending_requests_count > 0 %}
+                <span class="ml-1 bg-primary text-on-primary text-[10px] px-1.5 py-0.5">{{ pending_requests_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{{ url_for('profile.my_profile') }}" title="My Profile" class="no-underline">
+                {% if user.profile_image_url %}
+                    <div class="w-10 h-10 border-2 border-primary overflow-hidden">
+                        <img alt="Profile" class="w-full h-full object-cover" src="{{ user.profile_image_url }}">
+                    </div>
+                {% else %}
+                    <div class="w-10 h-10 border-2 border-primary flex items-center justify-center bg-primary text-on-primary font-label-md text-sm font-bold">
+                        {{ (user.display_name or 'U')|upper|truncate(1, true, '') }}
+                    </div>
+                {% endif %}
+            </a>
+        </div>
+    </header>
+
+    <main class="pt-24 px-4 max-w-4xl mx-auto">
+        {% if is_private_locked %}
+            <section class="border-2 border-primary bg-white p-10 text-center hard-shadow mt-8">
+                <span class="material-symbols-outlined text-5xl text-primary mb-3">lock</span>
+                <h1 class="font-headline-md text-2xl font-bold uppercase text-primary">PRIVATE PROFILE</h1>
+                <p class="text-sm text-on-surface-variant mt-2 max-w-md mx-auto">
+                    This user has set their Sonora profile to Private. Their profile details and stats are hidden from non-friends and search.
+                </p>
+                <div class="mt-6">
+                    <a href="{{ url_for('friends.friends_home') }}" class="brutalist-card inline-block bg-primary text-on-primary px-5 py-2.5 font-label-sm text-xs font-bold uppercase no-underline">
+                        BACK TO FRIENDS
+                    </a>
+                </div>
+            </section>
+        {% else %}
+            <!-- Profile Identity Card -->
+            <section class="border-2 border-primary bg-white p-6 hard-shadow mb-8">
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-6">
+                    <div class="flex items-start gap-4 sm:gap-5">
+                        {% if profile_user.profile_image_url %}
+                            <div class="w-20 h-20 sm:w-24 sm:h-24 border-2 border-primary overflow-hidden flex-shrink-0">
+                                <img src="{{ profile_user.profile_image_url }}" alt="{{ profile_user.display_name }}" class="w-full h-full object-cover">
+                            </div>
+                        {% else %}
+                            <div class="w-20 h-20 sm:w-24 sm:h-24 border-2 border-primary flex items-center justify-center bg-primary text-on-primary font-headline-xl text-3xl font-bold flex-shrink-0">
+                                {{ (profile_user.display_name or 'U')|upper|truncate(1, true, '') }}
+                            </div>
+                        {% endif %}
+
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="border-2 border-primary px-2 py-0.5 font-label-sm text-[10px] font-bold uppercase {% if profile_user.is_public %}bg-tertiary-fixed text-primary{% else %}bg-primary text-on-primary{% endif %}">
+                                    {% if profile_user.is_public %}PUBLIC PROFILE{% else %}PRIVATE PROFILE{% endif %}
+                                </span>
+                                {% if is_own %}
+                                <span class="bg-surface-container border border-primary px-2 py-0.5 font-label-sm text-[10px] font-bold uppercase">YOUR PROFILE</span>
+                                {% endif %}
+                            </div>
+
+                            <h1 class="font-headline-xl text-3xl sm:text-4xl font-bold text-primary uppercase mt-2 leading-tight">
+                                {{ profile_user.display_name or 'SPOTIFY USER' }}
+                            </h1>
+
+                            <div class="font-label-sm text-xs text-on-surface-variant mt-1">
+                                {% if profile_user.username %}@{{ profile_user.username }} · {% endif %}SPOTIFY ID: {{ profile_user.id }}
+                            </div>
+
+                            {% if profile_user.bio %}
+                            <p class="text-sm text-on-surface mt-3 max-w-xl">{{ profile_user.bio }}</p>
+                            {% elif is_own %}
+                            <p class="text-sm text-on-surface-variant italic mt-3">No bio yet — add a short bio in Edit Profile.</p>
+                            {% endif %}
+
+                            {% if profile_user.favorite_artist %}
+                            <div class="inline-flex items-center gap-1.5 mt-3 border border-primary bg-surface-container px-3 py-1 font-label-sm text-xs uppercase">
+                                <span class="material-symbols-outlined text-sm">headphones</span>
+                                FAVOURITE ARTIST: <strong>{{ profile_user.favorite_artist }}</strong>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex flex-wrap gap-2 flex-shrink-0">
+                        {% if is_own %}
+                            <a href="{{ url_for('profile.edit_profile') }}" class="brutalist-card bg-primary text-on-primary px-4 py-2.5 font-label-sm text-xs font-bold uppercase no-underline inline-flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-base">edit</span>
+                                EDIT PROFILE
+                            </a>
+                            <a href="{{ url_for('vault.vault') }}" class="brutalist-card bg-white text-primary px-4 py-2.5 font-label-sm text-xs font-bold uppercase no-underline inline-flex items-center gap-1.5">
+                                VAULT
+                            </a>
+                            <a href="{{ url_for('auth.logout') }}" class="border-2 border-primary bg-surface-container text-primary px-4 py-2.5 font-label-sm text-xs font-bold uppercase no-underline">
+                                LOG OUT
+                            </a>
+                        {% else %}
+                            {% if not friendship %}
+                                {% if profile_user.is_public %}
+                                <form method="POST" action="{{ url_for('friends.send_friend_request', target_id=profile_user.id) }}">
+                                    <input type="hidden" name="next" value="{{ url_for('profile.view_profile', user_id=profile_user.id) }}">
+                                    <button type="submit" class="brutalist-card bg-primary text-on-primary px-4 py-2.5 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                                        + ADD FRIEND
+                                    </button>
+                                </form>
+                                {% endif %}
+                            {% elif friendship.status == 'accepted' %}
+                                <form method="POST" action="{{ url_for('friends.remove_friend', target_id=profile_user.id) }}">
+                                    <input type="hidden" name="next" value="{{ url_for('profile.view_profile', user_id=profile_user.id) }}">
+                                    <button type="submit" class="border-2 border-primary bg-white text-primary px-4 py-2.5 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                                        REMOVE FRIEND
+                                    </button>
+                                </form>
+                            {% elif friendship.requester_id == user.id %}
+                                <form method="POST" action="{{ url_for('friends.cancel_friend_request', friendship_id=friendship.id) }}">
+                                    <input type="hidden" name="next" value="{{ url_for('profile.view_profile', user_id=profile_user.id) }}">
+                                    <button type="submit" class="border-2 border-primary bg-surface-container text-primary px-4 py-2.5 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                                        PENDING (CANCEL)
+                                    </button>
+                                </form>
+                            {% else %}
+                                <form method="POST" action="{{ url_for('friends.accept_friend_request', friendship_id=friendship.id) }}">
+                                    <input type="hidden" name="next" value="{{ url_for('profile.view_profile', user_id=profile_user.id) }}">
+                                    <button type="submit" class="brutalist-card bg-tertiary-fixed text-primary px-4 py-2.5 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                                        ACCEPT FRIEND REQUEST
+                                    </button>
+                                </form>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <!-- Simple Profile Stats -->
+            <section class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+                <div class="brutalist-card bg-white p-4">
+                    <div class="font-label-sm text-[11px] uppercase text-on-surface-variant">SONGS COLLECTED</div>
+                    <div class="font-headline-md text-2xl font-bold text-primary mt-1">{{ total_songs }}</div>
+                </div>
+                <div class="brutalist-card bg-white p-4">
+                    <div class="font-label-sm text-[11px] uppercase text-on-surface-variant">LEGENDARY</div>
+                    <div class="font-headline-md text-2xl font-bold text-primary mt-1">{{ legendary_count }}</div>
+                </div>
+                <div class="brutalist-card bg-white p-4">
+                    <div class="font-label-sm text-[11px] uppercase text-on-surface-variant">DAY STREAK</div>
+                    <div class="font-headline-md text-2xl font-bold text-primary mt-1">{{ streak }}</div>
+                </div>
+                <div class="brutalist-card bg-white p-4">
+                    <div class="font-label-sm text-[11px] uppercase text-on-surface-variant">FRIENDS</div>
+                    <div class="font-headline-md text-2xl font-bold text-primary mt-1">{{ friends_count }}</div>
+                </div>
+            </section>
+
+            <!-- Friday Always-Legendary Prizes Won -->
+            <section>
+                <h2 class="font-headline-md text-lg font-bold uppercase text-primary mb-3">
+                    FRIDAY ALWAYS-LEGENDARY PRIZES ({{ friday_prizes|length }})
+                </h2>
+                {% if friday_prizes %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {% for prize in friday_prizes %}
+                        <div class="brutalist-card bg-white p-4 flex items-center gap-4">
+                            {% if prize.image %}
+                                <img src="{{ prize.image }}" alt="{{ prize.song_name }}" class="w-16 h-16 border-2 border-primary object-cover flex-shrink-0">
+                            {% else %}
+                                <div class="w-16 h-16 border-2 border-primary bg-tertiary-fixed flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-outlined text-2xl">star</span>
+                                </div>
+                            {% endif %}
+                            <div class="min-w-0">
+                                <span class="rarity-legendary px-2 py-0.5 font-label-sm text-[10px] font-bold uppercase inline-block mb-1">
+                                    ★ ALWAYS LEGENDARY
+                                </span>
+                                <div class="font-headline-md text-sm font-bold text-primary uppercase truncate">{{ prize.song_name }}</div>
+                                <div class="font-label-sm text-xs text-on-surface-variant truncate">
+                                    {{ prize.artist_name }} · {{ prize.prize_date.strftime('%d %b %Y')|upper }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="border-2 border-dashed border-primary p-8 text-center bg-white">
+                        <p class="font-label-sm text-xs uppercase text-on-surface-variant">
+                            NO FRIDAY LEGENDARY PRIZES WON YET. FINISH #1 ON THE FRIENDS LEADERBOARD ON A FRIDAY TO UNLOCK ONE!
+                        </p>
+                    </div>
+                {% endif %}
+            </section>
+        {% endif %}
+    </main>
+</div>
+
+<!-- Bottom Navigation Bar -->
+<div class="mobile-bottom-navigation">
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("pool.daily_pool") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-pool">≋</div>
+        <div class="mobile-navigation-label">POOL</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("vault.vault") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-vault">▣</div>
+        <div class="mobile-navigation-label">VAULT</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("friends.friends_home") }}'">
+        <div class="mobile-navigation-icon">☺</div>
+        <div class="mobile-navigation-label">FRIENDS</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("trade.trade") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-trade">⇄</div>
+        <div class="mobile-navigation-label">TRADE</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("leaderboard.leaderboard") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-rank">▥</div>
+        <div class="mobile-navigation-label">RANK</div>
+    </div>
+</div>
+{% endblock %}

@@ -10,14 +10,19 @@
 <body>
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            {% for category, message in messages %}
-                <div class="flash flash-{{ category }}">{{ message }}</div>
-            {% endfor %}
+            <div class="flash-stack">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}" onclick="this.remove()">
+                        <span>{{ message }}</span>
+                        <span class="flash-close" aria-label="Dismiss">&times;</span>
+                    </div>
+                {% endfor %}
+            </div>
         {% endif %}
     {% endwith %}
-    
+
     {% block content %}{% endblock %}
-    
+
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
