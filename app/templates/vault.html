@@ -117,7 +117,10 @@
         <h1 class="font-headline-md text-headline-md font-bold tracking-tighter text-primary">SONORA</h1>
     </div>
     <div class="flex items-center gap-4">
-        <span class="material-symbols-outlined text-primary cursor-pointer">notifications</span>
+        <a href="{{ url_for('friends.friends_home') }}" title="Friends" class="no-underline text-primary">
+            <span class="material-symbols-outlined text-primary cursor-pointer">group</span>
+        </a>
+        <a href="{{ url_for('profile.my_profile') }}" title="My Profile" class="no-underline">
         {% if user.profile_image_url %}
             <div class="w-10 h-10 border-2 border-primary overflow-hidden">
                 <img alt="Profile" class="w-full h-full object-cover" src="{{ user.profile_image_url }}">
@@ -127,6 +130,7 @@
                 {{ (user.display_name or 'U')|upper|truncate(1, true, '') }}
             </div>
         {% endif %}
+        </a>
     </div>
 </header>
 
@@ -136,9 +140,14 @@
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
             <div>
                 <h2 class="font-headline-xl text-headline-xl text-primary leading-none">{{ (user.display_name or 'UNKNOWN USER')|upper }}</h2>
-                <div class="inline-flex items-center gap-2 mt-stack-sm bg-primary text-on-primary px-3 py-1 font-label-md">
-                    <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
-                    {{ streak }} DAY STREAK
+                <div class="flex flex-wrap items-center gap-2 mt-stack-sm">
+                    <div class="inline-flex items-center gap-2 bg-primary text-on-primary px-3 py-1 font-label-md">
+                        <span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+                        {{ streak }} DAY STREAK
+                    </div>
+                    <a href="{{ url_for('profile.my_profile') }}" class="inline-flex items-center gap-1 border-2 border-primary bg-white text-primary px-3 py-1 font-label-sm text-xs font-bold uppercase no-underline hover:bg-surface-container">
+                        MY PROFILE
+                    </a>
                 </div>
             </div>
             <div class="flex flex-wrap gap-4">
@@ -229,7 +238,7 @@
                             <span class="material-symbols-outlined text-on-surface-variant text-4xl">music_note</span>
                         </div>
                     {% endif %}
-                    <div class="absolute top-2 left-2 rarity-{{ song.rarity|lower }} px-2 py-0.5 text-[10px] font-bold uppercase">{{ song.rarity|upper }}</div>
+                    <div class="absolute top-2 left-2 rarity-{{ song.rarity|lower }} px-2 py-0.5 text-[10px] font-bold uppercase">{% if song.is_permanent_legendary %}★ ALWAYS {% endif %}{{ song.rarity|upper }}</div>
                     <div class="absolute bottom-2 right-2 bg-white border border-primary w-8 h-8 flex items-center justify-center">
                         <span class="material-symbols-outlined text-sm">play_arrow</span>
                     </div>
@@ -271,6 +280,17 @@
 
         <div class="mobile-navigation-label">
             VAULT
+        </div>
+    </div>
+
+
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("friends.friends_home") }}'">
+        <div class="mobile-navigation-icon">
+            ☺
+        </div>
+
+        <div class="mobile-navigation-label">
+            FRIENDS
         </div>
     </div>
 

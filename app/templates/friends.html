@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+{% block title %}Friends — Sonora{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<script>
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "surface-bright": "#f9f9f9",
+                    "surface": "#f9f9f9",
+                    "surface-container": "#eeeeee",
+                    "primary": "#000000",
+                    "on-primary": "#ffffff",
+                    "on-surface": "#1b1b1b",
+                    "on-surface-variant": "#4c4546",
+                    "tertiary-fixed": "#ffe16d"
+                },
+                fontFamily: {
+                    "headline-xl": ["Space Mono"],
+                    "headline-md": ["Space Mono"],
+                    "label-md": ["Space Mono"],
+                    "label-sm": ["Space Mono"],
+                    "body-md": ["Space Grotesk"]
+                }
+            }
+        }
+    }
+</script>
+<style>
+    .brutalist-card { border: 2px solid #000000; transition: transform 0.1s ease, box-shadow 0.1s ease; }
+    .brutalist-card:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+    .hard-shadow { box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="bg-surface-bright text-on-surface font-body-md min-h-screen pb-28 text-left">
+    <header class="fixed top-0 left-0 w-full z-50 bg-surface border-b-2 border-primary flex justify-between items-center px-6 py-2 h-16">
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('pool.daily_pool') }}" class="font-headline-md text-xl font-bold tracking-tighter text-primary no-underline">SONORA</a>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('profile.edit_profile') }}" class="border-2 border-primary bg-white px-3 py-1.5 font-label-sm text-xs font-bold text-primary hover:bg-surface-container no-underline uppercase">
+                {% if user.is_public %}PUBLIC{% else %}PRIVATE{% endif %} PROFILE
+            </a>
+            <a href="{{ url_for('profile.my_profile') }}" title="My Profile" class="no-underline">
+                {% if user.profile_image_url %}
+                    <div class="w-10 h-10 border-2 border-primary overflow-hidden">
+                        <img alt="Profile" class="w-full h-full object-cover" src="{{ user.profile_image_url }}">
+                    </div>
+                {% else %}
+                    <div class="w-10 h-10 border-2 border-primary flex items-center justify-center bg-primary text-on-primary font-label-md text-sm font-bold">
+                        {{ (user.display_name or 'U')|upper|truncate(1, true, '') }}
+                    </div>
+                {% endif %}
+            </a>
+        </div>
+    </header>
+
+    <main class="pt-24 px-4 max-w-4xl mx-auto">
+        <!-- Header -->
+        <section class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+                <div class="inline-block bg-primary text-on-primary px-2.5 py-0.5 font-label-sm text-xs tracking-widest uppercase mb-2">
+                    SOCIAL DIRECTORY
+                </div>
+                <h1 class="font-headline-xl text-4xl md:text-5xl font-bold tracking-tight text-primary leading-none">
+                    FRIENDS
+                </h1>
+                <p class="font-label-sm text-xs text-on-surface-variant uppercase mt-2">
+                    SEARCH PUBLIC PROFILES BY USERNAME · ADD FRIENDS TO COMPETE ON LEADERBOARDS
+                </p>
+            </div>
+            <a href="{{ url_for('leaderboard.leaderboard') }}" class="brutalist-card bg-tertiary-fixed px-4 py-2 font-label-sm text-xs font-bold text-primary uppercase no-underline inline-flex items-center gap-2 self-start md:self-auto">
+                <span class="material-symbols-outlined text-base">leaderboard</span>
+                VIEW LEADERBOARD
+            </a>
+        </section>
+
+        <!-- Friends Search -->
+        <section class="mb-8">
+            <form method="GET" action="{{ url_for('friends.friends_home') }}" class="flex flex-col sm:flex-row gap-3">
+                <div class="flex-grow flex items-center bg-white border-2 border-primary px-4 py-2 h-12 focus-within:hard-shadow">
+                    <span class="material-symbols-outlined text-primary mr-2">search</span>
+                    <input
+                        type="text"
+                        name="q"
+                        value="{{ query }}"
+                        placeholder="SEARCH BY USERNAME OR SPOTIFY NAME..."
+                        class="w-full bg-transparent border-none focus:ring-0 font-label-md text-sm placeholder-on-surface-variant outline-none"
+                    >
+                </div>
+                <button type="submit" class="brutalist-card bg-primary text-on-primary px-6 h-12 font-label-md text-xs font-bold uppercase cursor-pointer">
+                    SEARCH
+                </button>
+            </form>
+            <p class="font-label-sm text-[11px] text-on-surface-variant mt-2">
+                Only users with <strong>PUBLIC</strong> profiles appear in search. You can switch your own profile between Public and Private in <a href="{{ url_for('profile.edit_profile') }}" class="underline text-primary font-bold">Edit Profile</a>.
+            </p>
+
+            {% if query %}
+            <div class="mt-4">
+                <h2 class="font-headline-md text-sm font-bold uppercase text-primary mb-3">
+                    SEARCH RESULTS FOR "{{ query }}" ({{ search_results|length }})
+                </h2>
+                {% if search_results %}
+                    <div class="flex flex-col gap-3">
+                        {% for item in search_results %}
+                        {% set u = item.user %}
+                        <div class="brutalist-card bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <a href="{{ url_for('profile.view_profile', user_id=u.id) }}" class="flex items-center gap-3 min-w-0 no-underline">
+                                {% if u.profile_image_url %}
+                                    <div class="w-12 h-12 border-2 border-primary overflow-hidden flex-shrink-0">
+                                        <img src="{{ u.profile_image_url }}" alt="{{ u.display_name }}" class="w-full h-full object-cover">
+                                    </div>
+                                {% else %}
+                                    <div class="w-12 h-12 border-2 border-primary flex items-center justify-center bg-primary text-on-primary font-label-md font-bold flex-shrink-0">
+                                        {{ (u.display_name or 'U')|upper|truncate(1, true, '') }}
+                                    </div>
+                                {% endif %}
+                                <div class="min-w-0">
+                                    <div class="font-headline-md text-base font-bold text-primary truncate">
+                                        {{ u.display_name or 'Spotify User' }}
+                                    </div>
+                                    <div class="font-label-sm text-xs text-on-surface-variant truncate">
+                                        {% if u.username %}@{{ u.username }}{% else %}ID: {{ u.id }}{% endif %}
+                                        {% if u.bio %} · {{ u.bio|truncate(60) }}{% endif %}
+                                    </div>
+                                </div>
+                            </a>
+
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                {% if item.status == 'none' %}
+                                    <form method="POST" action="{{ url_for('friends.send_friend_request', target_id=u.id) }}">
+                                        <input type="hidden" name="next" value="{{ url_for('friends.friends_home', q=query) }}">
+                                        <button type="submit" class="brutalist-card bg-primary text-on-primary px-4 py-2 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                                            + ADD FRIEND
+                                        </button>
+                                    </form>
+                                {% elif item.status == 'outgoing_pending' %}
+                                    <form method="POST" action="{{ url_for('friends.cancel_friend_request', friendship_id=item.friendship_id) }}">
+                                        <input type="hidden" name="next" value="{{ url_for('friends.friends_home', q=query) }}">
+                                        <button type="submit" class="border-2 border-primary bg-surface-container text-primary px-4 py-2 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                                            PENDING (CANCEL)
+                                        </button>
+                                    </form>
+                                {% elif item.status == 'incoming_pending' %}
+                                    <form method="POST" action="{{ url_for('friends.accept_friend_request', friendship_id=item.friendship_id) }}">
+                                        <input type="hidden" name="next" value="{{ url_for('friends.friends_home', q=query) }}">
+                                        <button type="submit" class="brutalist-card bg-tertiary-fixed text-primary px-4 py-2 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                                            ACCEPT REQUEST
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="border-2 border-primary bg-tertiary-fixed px-3 py-1.5 font-label-sm text-xs font-bold uppercase text-primary">
+                                        FRIENDS ✓
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="border-2 border-dashed border-primary p-6 text-center bg-white">
+                        <p class="font-label-md text-xs font-bold uppercase text-primary">
+                            NO PUBLIC PROFILES MATCHED "{{ query }}"
+                        </p>
+                        <p class="text-xs text-on-surface-variant mt-1">
+                            Check the spelling or make sure your friend has set their profile to Public.
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Incoming Friend Requests -->
+        {% if incoming_requests %}
+        <section class="mb-8">
+            <h2 class="font-headline-md text-lg font-bold uppercase text-primary mb-3">
+                INCOMING REQUESTS ({{ incoming_requests|length }})
+            </h2>
+            <div class="flex flex-col gap-3">
+                {% for req, requester in incoming_requests %}
+                <div class="brutalist-card bg-tertiary-fixed p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <a href="{{ url_for('profile.view_profile', user_id=requester.id) }}" class="flex items-center gap-3 min-w-0 no-underline">
+                        {% if requester.profile_image_url %}
+                            <div class="w-11 h-11 border-2 border-primary overflow-hidden flex-shrink-0 bg-white">
+                                <img src="{{ requester.profile_image_url }}" alt="{{ requester.display_name }}" class="w-full h-full object-cover">
+                            </div>
+                        {% else %}
+                            <div class="w-11 h-11 border-2 border-primary flex items-center justify-center bg-primary text-on-primary font-label-md font-bold flex-shrink-0">
+                                {{ (requester.display_name or 'U')|upper|truncate(1, true, '') }}
+                            </div>
+                        {% endif %}
+                        <div class="min-w-0">
+                            <div class="font-headline-md text-base font-bold text-primary truncate">{{ requester.display_name or 'Spotify User' }}</div>
+                            <div class="font-label-sm text-xs text-on-surface-variant">
+                                {% if requester.username %}@{{ requester.username }}{% else %}{{ requester.id }}{% endif %} WANTS TO BE FRIENDS
+                            </div>
+                        </div>
+                    </a>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <form method="POST" action="{{ url_for('friends.accept_friend_request', friendship_id=req.id) }}">
+                            <button type="submit" class="brutalist-card bg-primary text-on-primary px-4 py-2 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                                ACCEPT
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('friends.decline_friend_request', friendship_id=req.id) }}">
+                            <button type="submit" class="border-2 border-primary bg-white text-primary px-4 py-2 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                                DECLINE
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Outgoing Pending Requests -->
+        {% if outgoing_requests %}
+        <section class="mb-8">
+            <h2 class="font-headline-md text-lg font-bold uppercase text-primary mb-3">
+                SENT REQUESTS ({{ outgoing_requests|length }})
+            </h2>
+            <div class="flex flex-col gap-3">
+                {% for req, addressee in outgoing_requests %}
+                <div class="border-2 border-primary bg-white p-4 flex items-center justify-between gap-3">
+                    <a href="{{ url_for('profile.view_profile', user_id=addressee.id) }}" class="flex items-center gap-3 min-w-0 no-underline">
+                        {% if addressee.profile_image_url %}
+                            <div class="w-10 h-10 border-2 border-primary overflow-hidden flex-shrink-0">
+                                <img src="{{ addressee.profile_image_url }}" alt="{{ addressee.display_name }}" class="w-full h-full object-cover">
+                            </div>
+                        {% else %}
+                            <div class="w-10 h-10 border-2 border-primary flex items-center justify-center bg-primary text-on-primary font-label-md text-xs font-bold flex-shrink-0">
+                                {{ (addressee.display_name or 'U')|upper|truncate(1, true, '') }}
+                            </div>
+                        {% endif %}
+                        <div class="min-w-0">
+                            <div class="font-headline-md text-sm font-bold text-primary truncate">{{ addressee.display_name or 'Spotify User' }}</div>
+                            <div class="font-label-sm text-[11px] text-on-surface-variant uppercase">AWAITING RESPONSE</div>
+                        </div>
+                    </a>
+                    <form method="POST" action="{{ url_for('friends.cancel_friend_request', friendship_id=req.id) }}">
+                        <button type="submit" class="border-2 border-primary bg-surface-container text-primary px-3 py-1.5 font-label-sm text-xs font-bold uppercase cursor-pointer">
+                            CANCEL
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Accepted Friends List -->
+        <section>
+            <h2 class="font-headline-md text-lg font-bold uppercase text-primary mb-3">
+                YOUR FRIENDS ({{ friends|length }})
+            </h2>
+            {% if friends %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% for f in friends %}
+                    <div class="brutalist-card bg-white p-4 flex items-center justify-between gap-3">
+                        <a href="{{ url_for('profile.view_profile', user_id=f.id) }}" class="flex items-center gap-3 min-w-0 no-underline">
+                            {% if f.profile_image_url %}
+                                <div class="w-12 h-12 border-2 border-primary overflow-hidden flex-shrink-0">
+                                    <img src="{{ f.profile_image_url }}" alt="{{ f.display_name }}" class="w-full h-full object-cover">
+                                </div>
+                            {% else %}
+                                <div class="w-12 h-12 border-2 border-primary flex items-center justify-center bg-primary text-on-primary font-label-md font-bold flex-shrink-0">
+                                    {{ (f.display_name or 'U')|upper|truncate(1, true, '') }}
+                                </div>
+                            {% endif %}
+                            <div class="min-w-0">
+                                <div class="font-headline-md text-base font-bold text-primary truncate">{{ f.display_name or 'Spotify User' }}</div>
+                                <div class="font-label-sm text-xs text-on-surface-variant truncate">
+                                    {% if f.username %}@{{ f.username }}{% else %}SPOTIFY USER{% endif %}
+                                    {% if f.favorite_artist %} · ♥ {{ f.favorite_artist }}{% endif %}
+                                </div>
+                            </div>
+                        </a>
+                        <form method="POST" action="{{ url_for('friends.remove_friend', target_id=f.id) }}" class="flex-shrink-0">
+                            <button type="submit" class="border-2 border-primary bg-white hover:bg-surface-container text-primary px-3 py-1.5 font-label-sm text-[11px] font-bold uppercase cursor-pointer">
+                                REMOVE
+                            </button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="border-2 border-dashed border-primary p-10 text-center bg-white">
+                    <span class="material-symbols-outlined text-4xl text-primary mb-2">group_add</span>
+                    <p class="font-label-md text-sm font-bold uppercase text-primary">NO FRIENDS YET</p>
+                    <p class="text-sm text-on-surface-variant mt-1">
+                        Use the search bar above to find friends by username and unlock weekly leaderboards.
+                    </p>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+
+<!-- Bottom Navigation Bar -->
+<div class="mobile-bottom-navigation">
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("pool.daily_pool") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-pool">≋</div>
+        <div class="mobile-navigation-label">POOL</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("vault.vault") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-vault">▣</div>
+        <div class="mobile-navigation-label">VAULT</div>
+    </div>
+    <div class="mobile-navigation-item mobile-navigation-item-active" onclick="window.location.href='{{ url_for("friends.friends_home") }}'">
+        <div class="mobile-navigation-icon">☺</div>
+        <div class="mobile-navigation-label">FRIENDS</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("trade.trade") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-trade">⇄</div>
+        <div class="mobile-navigation-label">TRADE</div>
+    </div>
+    <div class="mobile-navigation-item" onclick="window.location.href='{{ url_for("leaderboard.leaderboard") }}'">
+        <div class="mobile-navigation-icon mobile-navigation-icon-rank">▥</div>
+        <div class="mobile-navigation-label">RANK</div>
+    </div>
+</div>
+{% endblock %}

@@ -97,13 +97,15 @@ def vault():
     # Serialize inventory for the template
     inventory = []
     for inv, song in items:
+        rarity_label = 'Legendary' if inv.is_permanent_legendary else (inv.rarity_tier or 'Common').capitalize()
         inventory.append({
             'id': inv.id,
             'name': song.song_name or 'UNKNOWN',
             'artist': song.artist_name or 'UNKNOWN',
             'album': song.album_name or '',
             'image': song.album_artwork_url,
-            'rarity': (inv.rarity_tier or 'Common').capitalize(),
+            'rarity': rarity_label,
+            'is_permanent_legendary': bool(inv.is_permanent_legendary),
         })
 
     return render_template(

@@ -15,10 +15,21 @@ pool_bp = Blueprint('pool', __name__, url_prefix='/home')
 
 
 def sync_song_rarity(song_id):
-    """Set the rarity of a song from how many people have it, for EVERY owner."""
+    """Set the rarity of a song from how many people have it, for EVERY non-locked owner.
+
+    Rows flagged is_permanent_legendary=True (Friday leaderboard prizes) are
+    always kept at Legendary regardless of how many users own the song.
+    """
     owner_count = UserInventory.query.filter_by(spotify_song_id=song_id).count()
     tier = assign_rarity(owner_count)
-    UserInventory.query.filter_by(spotify_song_id=song_id).update({'rarity_tier': tier})
+    UserInventory.query.filter(
+        UserInventory.spotify_song_id == song_id,
+        UserInventory.is_permanent_legendary.is_(False),
+    ).update({'rarity_tier': tier})
+    UserInventory.query.filter(
+        UserInventory.spotify_song_id == song_id,
+        UserInventory.is_permanent_legendary.is_(True),
+    ).update({'rarity_tier': 'Legendary'})
     return tier
 
 
@@ -26,16 +37,20 @@ def sync_inventory_rarities():
     """Recalculate every stored tier from the real owner counts.
 
     One pass over the inventory, only rows whose tier has drifted are
-    rewritten, so this costs one query when nothing changed.
+    rewritten, so this costs one query when nothing changed. Permanent
+    Friday Legendary copies are always forced to Legendary.
     """
     rows = db.session.query(
-        UserInventory.id, UserInventory.spotify_song_id, UserInventory.rarity_tier
+        UserInventory.id,
+        UserInventory.spotify_song_id,
+        UserInventory.rarity_tier,
+        UserInventory.is_permanent_legendary,
     ).all()
-    owners_per_song = Counter(song_id for _, song_id, _ in rows)
+    owners_per_song = Counter(song_id for _, song_id, _, _ in rows)
 
     updated = 0
-    for row_id, song_id, stored_tier in rows:
-        expected = assign_rarity(owners_per_song[song_id])
+    for row_id, song_id, stored_tier, is_perm in rows:
+        expected = assign_rarity(owners_per_song[song_id], permanent_legendary=bool(is_perm))
         if stored_tier != expected:
             UserInventory.query.filter_by(id=row_id).update({'rarity_tier': expected})
             updated += 1
@@ -183,23 +198,26 @@ def daily_pool():
     
     # Loop through the pool and manually grab the Song details for revealed tracks
     revealed_ids = [e.spotify_song_id for e in todays_pool if e.revealed]
-    inventory_tiers = {
-        row.spotify_song_id: row.rarity_tier
-        for row in UserInventory.query.filter(
+    inventory_rows = (
+        UserInventory.query.filter(
             UserInventory.user_id == current_user.id,
             UserInventory.spotify_song_id.in_(revealed_ids)
         ).all()
-    } if revealed_ids else {}
+    ) if revealed_ids else []
+    inventory_tiers = {row.spotify_song_id: row.rarity_tier for row in inventory_rows}
+    inventory_permanent = {row.spotify_song_id: bool(row.is_permanent_legendary) for row in inventory_rows}
 
     for entry in todays_pool:
         if entry.revealed:
-            song = Song.query.get(entry.spotify_song_id)
+            song = db.session.get(Song, entry.spotify_song_id)
             if song:
+                is_perm = inventory_permanent.get(entry.spotify_song_id, False)
                 revealed_songs_data.append({
                     'name': song.song_name,
                     'artist': song.artist_name,
                     'image': song.album_artwork_url,
-                    'rarity': inventory_tiers.get(entry.spotify_song_id) or 'Common'
+                    'rarity': 'Legendary' if is_perm else (inventory_tiers.get(entry.spotify_song_id) or 'Common'),
+                    'is_permanent_legendary': is_perm,
                 })
 
     revealed_count = len(revealed_songs_data)
